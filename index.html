@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="CircuitLab Pro — interactive DC circuit editor and nodal-analysis simulator">
+<title>CircuitLab Pro | DC Circuit Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101c2d;--panel2:#17263a;--line:#2a3c54;--text:#e8f0fa;--muted:#9aacc2;--blue:#48c7f5;--green:#42d392;--red:#ff7070;--gold:#ffc45b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,Segoe UI,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:17px;color:var(--blue);white-space:nowrap}.toolbar,.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit}button,select{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:7px;padding:7px 10px;cursor:pointer}button:hover,select:hover{border-color:var(--blue)}button.active{background:var(--blue);color:#052033;border-color:var(--blue);font-weight:800}button.primary{background:var(--green);border-color:var(--green);color:#042517;font-weight:800}button.danger{color:#ffaaaa;border-color:#81404a}button:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;min-height:0;flex:1}.work{display:flex;flex-direction:column;min-width:0;min-height:0;background:#07101c}#board{display:block;width:100%;height:100%;min-height:280px;touch-action:none;cursor:crosshair}.status{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}.probe{color:var(--gold);font-family:ui-monospace,monospace}
+aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:11px}.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}.muted{color:var(--muted)}label{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}input[type=text],input[type=number]{width:100%;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--text)}.row{display:flex;gap:7px;align-items:center}.row>*{flex:1;min-width:0}.row button{white-space:nowrap}.small{font-size:12px}.output{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px;margin:7px 0 12px}th,td{text-align:left;padding:6px 5px;border-bottom:1px solid #203047}th{color:var(--muted)}.v{color:var(--blue)}.i{color:var(--green)}.p{color:var(--gold)}.notice{padding:9px;border-radius:7px;background:#192b40;border-left:3px solid var(--blue);margin:7px 0}.error{background:#351c27;border-left-color:var(--red);color:#ffc2c2}.success{border-left-color:var(--green)}.hidden{display:none!important}.key{border:1px solid var(--line);padding:1px 5px;border-radius:4px;color:var(--muted)}
+@media(max-width:850px){body{height:auto;min-height:100vh;overflow:auto}main{display:flex;flex-direction:column;overflow:visible}.work{height:55vh;min-height:390px}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}.toolbar{order:3;width:100%}header{position:relative}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">⚡ CircuitLab Pro</div>
+ <div class="toolbar" id="tools">
+  <button data-tool="select" title="Select (S)">↖️ Select</button>
+  <button data-tool="wire" class="active" title="Wire (W)">／ Wire</button>
+  <button data-tool="resistor" title="Resistor (R)">〰 Resistor</button>
+  <button data-tool="vsource" title="Voltage source (V)">🔋 Voltage</button>
+  <button data-tool="isource" title="Current source (I)">↑ Current</button>
+  <button data-tool="ground" title="Ground (G)">⏚ Ground</button>
+  <button data-tool="switch" title="Switch (K)">⏻ Switch</button>
+ </div>
+ <div class="actions">
+  <select id="preset" aria-label="Example circuits">
+   <option value="">Load example…</option><option value="series">12 V + two 1 kΩ series</option>
+   <option value="divider">10 V voltage divider</option><option value="parallel">24 V parallel resistors</option>
+   <option value="current">Current source + resistor</option>
+  </select>
+  <button id="undo">↶ Undo</button><button id="clear" class="danger">Clear</button><button id="solve" class="primary">▶️ Solve</button>
+ </div>
+</header>
+<main>
+ <section class="work">
+  <canvas id="board" aria-label="Circuit drawing grid"></canvas>
+  <div class="status"><span id="hint">Drag between grid points to draw a wire. Select a tool to place components.</span><span class="probe" id="probe">Probe: move over a node</span></div>
+ </section>
+ <aside>
+  <section class="card">
+   <h2>Component properties</h2>
+   <div id="empty" class="muted small">Choose Select, then click a component. You can edit its label, value, rotate it, or delete it.</div>
+   <div id="editor" class="hidden">
+    <label for="name">Label</label><input id="name" type="text" maxlength="24">
+    <div id="valueArea"><label for="value" id="valueCaption">Value</label><div class="row"><input id="value" type="number" step="any"><select id="unit"></select></div></div>
+    <div class="row" style="margin-top:9px"><button id="rotate">↻ Rotate</button><button id="flip">⇄ Reverse</button><button id="delete" class="danger">Delete</button></div>
+    <div id="switchEditor" class="hidden" style="margin-top:8px"><button id="toggleSwitch">Toggle switch</button></div>
+   </div>
+  </section>
+  <section class="card">
+   <h2>Analysis results <button id="png" class="small">Save PNG</button></h2>
+   <div id="results" class="output muted">Create a closed circuit with a ground reference, then press Solve. Try the 12 V example first.</div>
+  </section>
+  <section class="card">
+   <h2>Project file</h2>
+   <div class="row"><button id="save">Download JSON</button><button id="load">Open JSON</button><input id="file" type="file" accept=".json,application/json" class="hidden"></div>
+   <p class="muted small">Your circuit is saved as a portable JSON file. PNG exports the drawing.</p>
+  </section>
+  <section class="card">
+   <h2>How to use</h2>
+   <div class="small muted">1. Choose a component tool.<br>2. Drag from one grid dot to another (ground is a single click).<br>3. Use Select to edit values or toggle a switch.<br>4. Add a ground and press Solve.<br><br>Keyboard: <span class="key">S</span> select, <span class="key">W</span> wire, <span class="key">R</span> resistor, <span class="key">V</span> voltage, <span class="key">I</span> current, <span class="key">G</span> ground, <span class="key">K</span> switch, <span class="key">Del</span> delete, <span class="key">Ctrl/Cmd+Z</span> undo.</div>
+  </section>
+ </aside>
+</main>
+<script>
+"use strict";
+(() => {
+const canvas=document.getElementById("board"),ctx=canvas.getContext("2d"),work=canvas.parentElement;
+const $=id=>document.getElementById(id),GRID=32;
+let parts=[],tool="wire",selected=null,drag=null,hover=null,nextId=1,solution=null,undoStack=[];
+const COLORS={wire:"#a9bed5",resistor:"#ffc45b",vsource:"#48c7f5",isource:"#42d392",ground:"#42d392",switch:"#c4a7ff"};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const point=(x,y)=>({x:Math.round(x/GRID)*GRID,y:Math.round(y/GRID)*GRID});
+const key=p=>`${p.x},${p.y}`;
+function snapShot(){undoStack.push(JSON.stringify({parts,nextId}));if(undoStack.length>60)undoStack.shift()}
+function add(type,a,b=null,extra={}){snapShot();parts.push({id:nextId++,type,a,b,...extra});solution=null;draw();renderResults()}
+function resize(){const dpr=window.devicePixelRatio||1,r=work.getBoundingClientRect(),status=work.querySelector(".status");const w=Math.max(1,r.width),h=Math.max(280,r.height-status.getBoundingClientRect().height);canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);canvas.style.height=h+"px";ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function size(){const r=canvas.getBoundingClientRect();return {w:r.width,h:r.height}}
+function pos(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function setTool(t){tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));if(t!=="select")select(null);const h={select:"Click a component to edit it. Press Delete to remove it.",wire:"Drag between two grid points to draw a wire.",resistor:"Drag between two grid points to place a resistor.",vsource:"Drag from the negative terminal to the positive terminal.",isource:"Drag in the conventional current direction (arrow points toward the end).",ground:"Click a grid point to attach ground.",switch:"Drag between two points to place a switch."};$("hint").textContent=h[t]}
+function select(id){selected=id;const p=parts.find(x=>x.id===id);$("empty").classList.toggle("hidden",!!p);$("editor").classList.toggle("hidden",!p);if(!p)return;$("name").value=p.name||p.type.toUpperCase()+p.id;$("valueArea").classList.toggle("hidden",!["resistor","vsource","isource"].includes(p.type));$("switchEditor").classList.toggle("hidden",p.type!=="switch");let opts=[],unit="",caption="Value";if(p.type==="resistor"){opts=[["Ω",1],["kΩ",1000],["MΩ",1e6]];unit="Ω";caption="Resistance"}if(p.type==="vsource"){opts=[["V",1],["mV",.001],["kV",1000]];unit="V";caption="Voltage"}if(p.type==="isource"){opts=[["A",1],["mA",.001],["µA",1e-6]];unit="A";caption="Current"}$("valueCaption").textContent=caption;$("unit").innerHTML=opts.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join("");if(opts.length){const scale=opts.find(o=>o[0]===unit)[1];$("unit").value=scale;$("value").value=Number(p.value??(p.type==="resistor"?1000:0))/scale}}
+function updateSelected(){const p=parts.find(x=>x.id===selected);if(!p)return;snapShot();p.name=$("name").value.trim()||p.type.toUpperCase()+p.id;if(["resistor","vsource","isource"].includes(p.type)){const v=Number($("value").value)*Number($("unit").value);if(!Number.isFinite(v)||(p.type==="resistor"&&v<=0)){alert("Enter a valid positive resistance or finite source value.");return}p.value=v}solution=null;draw();renderResults()}
+function draw(){const {w,h}=size();ctx.clearRect(0,0,w,h);ctx.fillStyle="#07101c";ctx.fillRect(0,0,w,h);ctx.strokeStyle="#18283b";ctx.lineWidth=1;for(let x=0;x<w;x+=GRID){for(let y=0;y<h;y+=GRID){ctx.beginPath();ctx.arc(x,y,1.35,0,Math.PI*2);ctx.fillStyle="#32465e";ctx.fill()}}
+for(const p of parts){if(p.type==="wire"){line(p.a,p.b,COLORS.wire,2.4);continue}if(p.type==="ground"){drawGround(p);continue}drawPart(p)}
+if(drag){const a=drag.a,b=drag.b||hover;if(b)drawPart({id:0,type:drag.type,a,b,value:drag.type==="resistor"?1000:12,closed:true},true)}
+if(hover){ctx.beginPath();ctx.arc(hover.x,hover.y,5,0,Math.PI*2);ctx.fillStyle="#48c7f5";ctx.fill()}
+}
+function line(a,b,color,width=2){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function drawGround(p){const a=p.a;line(a,{x:a.x,y:a.y+9},COLORS.ground,2);for(let i=0;i<3;i++)line({x:a.x-(8-i*3),y:a.y+9+i*4},{x:a.x+(8-i*3),y:a.y+9+i*4},COLORS.ground,2);label(p.name||"GND",{x:a.x+12,y:a.y+17},COLORS.ground)}
+function drawPart(p,ghost=false){const a=p.a,b=p.b;if(!b)return;const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(!len)return;const ux=dx/len,uy=dy/len,nx=-uy,ny=ux,mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},col=ghost?"#8093a8":COLORS[p.type]||"#fff";line(a,{x:mid.x-ux*13,y:mid.y-uy*13},col,2);line({x:mid.x+ux*13,y:mid.y+uy*13},b,col,2);
+ctx.save();ctx.translate(mid.x,mid.y);ctx.rotate(Math.atan2(dy,dx));ctx.strokeStyle=col;ctx.fillStyle="#0b1726";ctx.lineWidth=2;
+if(p.type==="resistor"){ctx.beginPath();ctx.rect(-13,-7,26,14);ctx.fill();ctx.stroke()}
+else if(p.type==="vsource"||p.type==="isource"){ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=col;ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.type==="vsource"?(p.value>=0?"+":"−"):"→",0,1)}
+else if(p.type==="switch"){ctx.beginPath();ctx.arc(-11,0,2.5,0,Math.PI*2);ctx.arc(11,0,2.5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(p.closed?9:5,p.closed?0:-8);ctx.stroke()}
+ctx.restore();const text=p.name||p.type.toUpperCase()+p.id;label(text,{x:mid.x+nx*19,y:mid.y+ny*19},col);if(selected===p.id){ctx.beginPath();ctx.arc(mid.x,mid.y,19,0,Math.PI*2);ctx.strokeStyle="#fff";ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}}
+function label(t,p,c){ctx.font="11px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#07101c";ctx.strokeText(t,p.x,p.y);ctx.fillStyle=c;ctx.fillText(t,p.x,p.y)}
+function hit(p){for(let i=parts.length-1;i>=0;i--){const c=parts[i];if(c.type==="ground"){if(Math.hypot(p.x-c.a.x,p.y-c.a.y)<17)return c} else if(c.b){const m={x:(c.a.x+c.b.x)/2,y:(c.a.y+c.b.y)/2};if(Math.hypot(p.x-m.x,p.y-m.y)<20)return c}}return null}
+canvas.addEventListener("pointerdown",e=>{const p=point(...Object.values(pos(e)));if(tool==="select"){const h=hit(pos(e));select(h?.id??null);if(h&&h.type==="switch"){snapShot();h.closed=!h.closed;solution=null;draw()}return}if(tool==="ground"){if(parts.some(x=>x.type==="ground"&&key(x.a)===key(p)))return;add("ground",p,null,{name:"GND"});return}drag={type:tool,a:p,b:p};canvas.setPointerCapture(e.pointerId);draw()});
+canvas.addEventListener("pointermove",e=>{const raw=pos(e);hover=point(raw.x,raw.y);if(drag)drag.b=hover;$("probe").textContent=probeAt(hover);draw()});
+canvas.addEventListener("pointerup",e=>{if(!drag)return;const d=drag;drag=null;if(key(d.a)!==key(d.b)){if(d.type==="wire")add("wire",d.a,d.b);else add(d.type,d.a,d.b,{value:d.type==="resistor"?1000: d.type==="vsource"?12:0.01,closed:true,name:d.type.toUpperCase()+nextId})}draw()});
+canvas.addEventListener("pointercancel",()=>{drag=null;draw()});
+function probeAt(p){if(!solution)return"Probe: solve to read node voltage";const id=solution.pointToNode.get(key(p));return id===undefined?"Probe: no connected node":`Node ${id+1}: ${fmt(solution.voltages[id])} V`}
+function fmt(x){if(!Number.isFinite(x))return"—";if(Math.abs(x)<1e-10)return"0";return Number(x.toPrecision(5)).toString()}
+function unionFind(){const parent=new Map();const find=x=>{if(!parent.has(x))parent.set(x,x);let r=x;while(parent.get(r)!==r)r=parent.get(r);let q=x;while(parent.get(q)!==q){let n=parent.get(q);parent.set(q,r);q=n}return r};const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent.set(b,a)};return{parent,find,join}}
+function solveLinear(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let pivot=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[pivot][c]))pivot=r;if(Math.abs(M[pivot][c])<1e-12)throw Error("The circuit matrix is singular. Check for floating nodes, disconnected parts, or conflicting ideal voltage sources.");[M[c],M[pivot]]=[M[pivot],M[c]];const d=M[c][c];for(let j=c;j<=n;j++)M[c][j]/=d;for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c];if(f===0)continue;for(let j=c;j<=n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r[n])}
+function runSolver(){
+if(!parts.some(p=>p.type==="ground"))throw Error("Missing ground: place at least one ground symbol.");
+const uf=unionFind();for(const p of parts){uf.find(key(p.a));if(p.b)uf.find(key(p.b));if(p.type==="wire"||(p.type==="switch"&&p.closed))uf.join(key(p.a),key(p.b))}
+const roots=[...new Set([...uf.parent.keys()].map(k=>uf.find(k)))];const groundRoots=new Set(parts.filter(p=>p.type==="ground").map(p=>uf.find(key(p.a))));if(groundRoots.size!==1)throw Error("Use exactly one electrically connected ground reference. Multiple separate grounds are ambiguous in this simulator.");
+const gnd=[...groundRoots][0],nodes=roots.filter(r=>r!==gnd),idx=new Map(nodes.map((r,i)=>[r,i]));const nodeOf=p=>uf.find(key(p));const nodeIndex=p=>idx.has(nodeOf(p))?idx.get(nodeOf(p)):-1;
+for(const p of parts.filter(p=>p.type==="vsource"))if(nodeOf(p.a)===nodeOf(p.b)&&Math.abs(p.value)>1e-10)throw Error(`Voltage source ${p.name||p.id} is short-circuited: both terminals are on the same node.`);
+const vs=parts.filter(p=>p.type==="vsource"),n=nodes.length,N=n+vs.length;if(N===0)throw Error("There are no solvable circuit nodes or branches.");const A=Array.from({length:N},()=>Array(N).fill(0)),z=Array(N).fill(0);
+function stampG(a,b,g){const i=nodeIndex(a),j=nodeIndex(b);if(i>=0)A[i][i]+=g;if(j>=0)A[j][j]+=g;if(i>=0&&j>=0){A[i][j]-=g;A[j][i]-=g}}
+function inject(a,b,current){const i=nodeIndex(a),j=nodeIndex(b);if(i>=0)z[i]-=current;if(j>=0)z[j]+=current}
+parts.forEach(p=>{if(p.type==="resistor"){if(!(p.value>0)||!Number.isFinite(p.value))throw Error(`${p.name||"Resistor"} must have resistance greater than zero.`);stampG(p.a,p.b,1/p.value)}else if(p.type==="isource")inject(p.a,p.b,p.value);else if(p.type==="switch"&&!p.closed){/* open switch contributes no conductance */}});
+vs.forEach((p,k)=>{const row=n+k,i=nodeIndex(p.a),j=nodeIndex(p.b);if(i>=0){A[i][row]+=1;A[row][i]+=1}if(j>=0){A[j][row]-=1;A[row][j]-=1}z[row]=p.value});
+const x=solveLinear(A,z),voltages=roots.map(r=>r===gnd?0:x[idx.get(r)]),pointToNode=new Map();for(const [k] of uf.parent){const r=uf.find(k);pointToNode.set(k,roots.indexOf(r))}
+const branches=parts.filter(p=>["resistor","vsource","isource","switch"].includes(p.type)).map(p=>{const va=voltages[roots.indexOf(nodeOf(p.a))]??0,vb=voltages[roots.indexOf(nodeOf(p.b))]??0;let current=0;if(p.type==="resistor")current=(va-vb)/p.value;else if(p.type==="isource")current=p.value;else if(p.type==="vsource")current=x[n+vs.indexOf(p)];else if(p.type==="switch")current=p.closed?NaN:0;return{part:p,va,vb,current,power:(va-vb)*(Number.isFinite(current)?current:0)}});return{voltages,branches,roots,pointToNode,ground:gnd}
+}
+function renderResults(){const out=$("results");if(!solution){out.innerHTML='<span class="muted">No current solution. Build a circuit and press Solve.</span>';return}let html='<div class="notice success">Solved using modified nodal analysis (MNA). Reference ground = 0 V.</div><b>Node voltages</b><div class="tablewrap"><table><tr><th>Node</th><th>Voltage</th></tr>';solution.voltages.forEach((v,i)=>html+=`<tr><td>N${i+1}${solution.roots[i]===solution.ground?" (GND)":""}</td><td class="v">${fmt(v)} V</td></tr>`);html+='</table></div><b>Branch values</b><div class="tablewrap"><table><tr><th>Branch</th><th>V(a)−V(b)</th><th>Current a→b</th><th>Power</th></tr>';solution.branches.forEach(b=>html+=`<tr><td>${esc(b.part.name||b.part.type+b.part.id)}</td><td class="v">${fmt(b.va-b.vb)} V</td><td class="i">${Number.isFinite(b.current)?fmt(b.current*1000)+" mA":"ideal closed-switch current not resolved"}</td><td class="p">${fmt(b.power*1000)} mW</td></tr>`);html+='</table></div><div class="muted">Positive current flows from terminal A to B. Negative means the actual direction is B to A. Power is positive when absorbed and negative when delivered.</div>';out.innerHTML=html}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("solve").onclick=()=>{try{solution=runSolver();renderResults();draw()}catch(e){solution=null;$("results").innerHTML=`<div class="notice error"><b>Cannot solve circuit</b><br>${esc(e.message)}</div>`;draw()}};
+$("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(b)setTool(b.dataset.tool)});
+$("name").addEventListener("change",updateSelected);$("value").addEventListener("change",updateSelected);$("unit").addEventListener("change",updateSelected);
+$("delete").onclick=()=>{if(selected===null)return;snapShot();parts=parts.filter(p=>p.id!==selected);select(null);solution=null;draw();renderResults()};
+$("rotate").onclick=()=>{const p=parts.find(x=>x.id===selected);if(!p||!p.b)return;snapShot();const dx=p.b.x-p.a.x,dy=p.b.y-p.a.y;p.b=point(p.a.x-dy,p.a.y+dx);solution=null;draw()};
+$("flip").onclick=()=>{const p=parts.find(x=>x.id===selected);if(!p||!p.b)return;snapShot();[p.a,p.b]=[p.b,p.a];if(p.type==="vsource"||p.type==="isource")p.value=-p.value;solution=null;draw();select(p.id)};
+$("toggleSwitch").onclick=()=>{const p=parts.find(x=>x.id===selected);if(!p||p.type!=="switch")return;snapShot();p.closed=!p.closed;solution=null;draw()};
+$("undo").onclick=undo;$("clear").onclick=()=>{if(!parts.length)return;if(!confirm("Clear the complete circuit?"))return;snapShot();parts=[];selected=null;solution=null;select(null);draw();renderResults()};
+function undo(){if(!undoStack.length)return;const s=JSON.parse(undoStack.pop());parts=s.parts;nextId=s.nextId;solution=null;select(null);draw();renderResults()}
+document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase(),map={s:"select",w:"wire",r:"resistor",v:"vsource",i:"isource",g:"ground",k:"switch"};if(map[k])setTool(map[k]);else if(e.key==="Delete"||e.key==="Backspace")$("delete").click();else if((e.ctrlKey||e.metaKey)&&k==="z"){e.preventDefault();undo()}});
+function preset(type){snapShot();const P=(x,y)=>({x:x*GRID,y:y*GRID});if(type==="series"){parts=[{id:1,type:"vsource",a:P(3,5),b:P(3,9),value:12,name:"V1"},{id:2,type:"resistor",a:P(3,5),b:P(8,5),value:1000,name:"R1"},{id:3,type:"resistor",a:P(8,5),b:P(8,9),value:1000,name:"R2"},{id:4,type:"wire",a:P(8,9),b:P(3,9)},{id:5,type:"ground",a:P(3,9),name:"GND"}];}
+if(type==="divider"){parts=[{id:1,type:"vsource",a:P(3,4),b:P(3,10),value:10,name:"V1"},{id:2,type:"resistor",a:P(3,4),b:P(8,4),value:2000,name:"R1"},{id:3,type:"resistor",a:P(8,4),b:P(8,10),value:3000,name:"R2"},{id:4,type:"wire",a:P(8,10),b:P(3,10)},{id:5,type:"ground",a:P(3,10),name:"GND"}];}
+if(type==="parallel"){parts=[{id:1,type:"vsource",a:P(3,4),b:P(3,10),value:24,name:"V1"},{id:2,type:"wire",a:P(3,4),b:P(9,4)},{id:3,type:"wire",a:P(3,4),b:P(12,4)},{id:4,type:"wire",a:P(3,10),b:P(9,10)},{id:5,type:"wire",a:P(3,10),b:P(12,10)},{id:6,type:"resistor",a:P(9,4),b:P(9,10),value:4,name:"R1"},{id:7,type:"resistor",a:P(12,4),b:P(12,10),value:12,name:"R2"},{id:8,type:"ground",a:P(3,10),name:"GND"}];}
+if(type==="current"){parts=[{id:1,type:"isource",a:P(3,4),b:P(3,10),value:.002,name:"I1"},{id:2,type:"resistor",a:P(3,4),b:P(8,4),value:1000,name:"R1"},{id:3,type:"wire",a:P(8,4),b:P(8,10)},{id:4,type:"wire",a:P(8,10),b:P(3,10)},{id:5,type:"ground",a:P(3,10),name:"GND"}];}
+nextId=Math.max(...parts.map(p=>p.id))+1;selected=null;solution=null;select(null);draw();renderResults();$("solve").click()}
+$("preset").onchange=e=>{if(e.target.value)preset(e.target.value);e.target.value=""};
+$("save").onclick=()=>{const blob=new Blob([JSON.stringify({format:"CircuitLabPro",version:1,parts,nextId},null,2)],{type:"application/json"});download(blob,"circuitlab-project.json")};
+function download(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("load").onclick=()=>$("file").click();$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!data||!Array.isArray(data.parts)||data.parts.some(p=>!p.type||!p.a||!Number.isFinite(p.a.x)||!Number.isFinite(p.a.y)))throw Error("Invalid project file.");snapShot();parts=data.parts;nextId=Math.max(Number(data.nextId)||1,...parts.map(p=>Number(p.id)||0))+1;selected=null;solution=null;select(null);draw();renderResults()}catch(err){alert("Could not load file: "+err.message)}e.target.value=""};
+$("png").onclick=()=>{const a=document.createElement("a");a.download="circuitlab-schematic.png";a.href=canvas.toDataURL("image/png");a.click()};
+window.addEventListener("resize",resize);resize();setTool("wire");draw();
+})();
+</script>
+</body></html>

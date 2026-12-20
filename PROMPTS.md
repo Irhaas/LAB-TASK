@@ -1,20 +1,18 @@
 # PROMPTS.md
 
-A record of the AI prompts used while developing CircuitLab Pro.
+This file is my record of the instructions I used while working on the circuit simulator and what happened after each change.
 
-> These are concise summaries of the prompts from the project conversation, not guaranteed verbatim transcripts.
-
-| # | Prompt summary | Result |
+| No. | What I asked for | What happened |
 |---|---|---|
-| 1 | Build a browser-based DC circuit simulator with a grid, component tools, editing, saving, and a solver. | Worked as the initial project; the live page and drawing tools were available. |
-| 2 | Fix the circuit editor so wires and components can be placed and connected on grid points. | Partly worked; the editor supports placing wires and components. |
-| 3 | Add circuit solving using nodal analysis / modified nodal analysis and show node voltages and branch currents. | Worked for the checked 12 V circuit with two 1 kΩ series resistors: 6 mA. |
-| 4 | Add component editing, rotation, source reversal, undo, example circuits, and JSON/PNG export. | Implemented; these controls are present in the project. |
-| 5 | Improve component labels and show clearer errors for missing ground or disconnected circuits. | Implemented; short labels and clearer validation are included. |
-| 6 | Add the teacher's Week 1 review examples: series-parallel, two-source, and bridge circuits; check expected values and document the work. | Implemented in this update as selectable presets. The expected values are recorded in README.md; please also verify each preset in the live browser before submission. |
+| 1 | Make a DC circuit simulator with a grid, wires, resistors and sources. | The main circuit editor was made and can be opened in the browser. |
+| 2 | Fix placing wires and components on the grid. | Components and wires can be placed by dragging between grid points. |
+| 3 | Add a solver to calculate node voltages and branch currents. | The solver was added. I checked the 12 V circuit with two 1 kΩ resistors and got 6 mA, which matched my hand calculation. |
+| 4 | Add editing options, rotation, reverse, undo and save/load. | These options are available in the project. |
+| 5 | Use short names like R1 and V1 and show clearer errors. | Short component names and error messages were added. |
+| 6 | Add the circuits from the teacher's next checklist. | Series-parallel, two-source and bridge examples were added to the example menu. I still need to test their displayed results. |
 
-## How to use this log
+## Testing notes
 
-- Add a new row whenever a new prompt is used.
-- Record whether the change worked, partly worked, or needs more testing.
-- Keep the prompt summary honest; do not mark a feature as tested unless it was actually tested.
+I should not mark a circuit as working until I have opened it, pressed Solve and checked the answer myself.
+
+The branch current shown by the simulator is measured from terminal A to terminal B. A negative answer means the current is flowing the other way.

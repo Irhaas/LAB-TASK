@@ -32,7 +32,7 @@ aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);pa
   <select id="preset" aria-label="Example circuits">
    <option value="">Load example…</option><option value="series">12 V + two 1 kΩ series</option>
    <option value="divider">10 V voltage divider</option><option value="parallel">24 V parallel resistors</option>
-   <option value="current">Current source + resistor</option>
+   <option value="current">Current source + resistor</option><option value="seriesParallel">12 V series-parallel (8 mA)</option><option value="twoSources">Two sources + load (A = 8.33 V)</option><option value="bridge">12 V bridge network</option>
   </select>
   <button id="undo">↶ Undo</button><button id="clear" class="danger">Clear</button><button id="solve" class="primary">▶️ Solve</button>
  </div>
@@ -97,7 +97,7 @@ function drawGround(p){const a=p.a;line(a,{x:a.x,y:a.y+9},COLORS.ground,2);for(l
 function drawPart(p,ghost=false){const a=p.a,b=p.b;if(!b)return;const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(!len)return;const ux=dx/len,uy=dy/len,nx=-uy,ny=ux,mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},col=ghost?"#8093a8":COLORS[p.type]||"#fff";line(a,{x:mid.x-ux*13,y:mid.y-uy*13},col,2);line({x:mid.x+ux*13,y:mid.y+uy*13},b,col,2);
 ctx.save();ctx.translate(mid.x,mid.y);ctx.rotate(Math.atan2(dy,dx));ctx.strokeStyle=col;ctx.fillStyle="#0b1726";ctx.lineWidth=2;
 if(p.type==="resistor"){ctx.beginPath();ctx.rect(-13,-7,26,14);ctx.fill();ctx.stroke()}
-else if(p.type==="vsource"||p.type==="isource"){ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=col;ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.type==="vsource"?(p.value>=0?"+":"−"):"→",0,1)}
+else if(p.type==="vsource"||p.type==="isource"){ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=col;ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";if(p.type==="vsource"){ctx.fillText(p.value>=0?"+":"−",0,-3);ctx.font="9px system-ui";ctx.fillText(p.value>=0?"−":"+",0,7)}else ctx.fillText("→",0,1)}
 else if(p.type==="switch"){ctx.beginPath();ctx.arc(-11,0,2.5,0,Math.PI*2);ctx.arc(11,0,2.5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(p.closed?9:5,p.closed?0:-8);ctx.stroke()}
 ctx.restore();const text=p.name||p.type.toUpperCase()+p.id;label(text,{x:mid.x+nx*19,y:mid.y+ny*19},col);if(selected===p.id){ctx.beginPath();ctx.arc(mid.x,mid.y,19,0,Math.PI*2);ctx.strokeStyle="#fff";ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}}
 function label(t,p,c){ctx.font="11px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#07101c";ctx.strokeText(t,p.x,p.y);ctx.fillStyle=c;ctx.fillText(t,p.x,p.y)}
@@ -113,6 +113,7 @@ function solveLinear(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c
 function runSolver(){
 if(!parts.some(p=>p.type==="ground"))throw Error("Missing ground: place at least one ground symbol.");
 for(const p of parts){if(!p.a||!Number.isFinite(p.a.x)||!Number.isFinite(p.a.y))throw Error(`Invalid first terminal on ${p.name||defaultName(p.type,p.id)}.`);if(p.type!=="ground"&&(!p.b||!Number.isFinite(p.b.x)||!Number.isFinite(p.b.y)))throw Error(`Unconnected terminal on ${p.name||defaultName(p.type,p.id)}: connect both ends to grid points.`)}
+for(const p of parts.filter(p=>p.type==="resistor"))if(key(p.a)===key(p.b))throw Error("Shorted resistor: "+(p.name||defaultName(p.type,p.id))+" has both terminals on the same node.");
 const uf=unionFind();for(const p of parts){uf.find(key(p.a));if(p.b)uf.find(key(p.b));if(p.type==="wire"||(p.type==="switch"&&p.closed))uf.join(key(p.a),key(p.b))}
 const roots=[...new Set([...uf.parent.keys()].map(k=>uf.find(k)))];const groundRoots=new Set(parts.filter(p=>p.type==="ground").map(p=>uf.find(key(p.a))));if(groundRoots.size!==1)throw Error("Use exactly one electrically connected ground reference. Multiple separate grounds are ambiguous in this simulator.");
 const gnd=[...groundRoots][0],nodes=roots.filter(r=>r!==gnd),idx=new Map(nodes.map((r,i)=>[r,i]));const nodeOf=p=>uf.find(key(p));const nodeIndex=p=>idx.has(nodeOf(p))?idx.get(nodeOf(p)):-1;
@@ -140,6 +141,12 @@ document.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].include
 function preset(type){snapShot();const P=(x,y)=>({x:x*GRID,y:y*GRID});if(type==="series"){parts=[{id:1,type:"vsource",a:P(3,5),b:P(3,9),value:12,name:"V1"},{id:2,type:"resistor",a:P(3,5),b:P(8,5),value:1000,name:"R1"},{id:3,type:"resistor",a:P(8,5),b:P(8,9),value:1000,name:"R2"},{id:4,type:"wire",a:P(8,9),b:P(3,9)},{id:5,type:"ground",a:P(3,9),name:"GND"}];}
 if(type==="divider"){parts=[{id:1,type:"vsource",a:P(3,4),b:P(3,10),value:10,name:"V1"},{id:2,type:"resistor",a:P(3,4),b:P(8,4),value:2000,name:"R1"},{id:3,type:"resistor",a:P(8,4),b:P(8,10),value:3000,name:"R2"},{id:4,type:"wire",a:P(8,10),b:P(3,10)},{id:5,type:"ground",a:P(3,10),name:"GND"}];}
 if(type==="parallel"){parts=[{id:1,type:"vsource",a:P(3,4),b:P(3,10),value:24,name:"V1"},{id:2,type:"wire",a:P(3,4),b:P(9,4)},{id:3,type:"wire",a:P(3,4),b:P(12,4)},{id:4,type:"wire",a:P(3,10),b:P(9,10)},{id:5,type:"wire",a:P(3,10),b:P(12,10)},{id:6,type:"resistor",a:P(9,4),b:P(9,10),value:4,name:"R1"},{id:7,type:"resistor",a:P(12,4),b:P(12,10),value:12,name:"R2"},{id:8,type:"ground",a:P(3,10),name:"GND"}];}
+if(type==="seriesParallel"){parts=[
+{id:1,type:"vsource",a:P(3,4),b:P(3,10),value:12,name:"V1"},{id:2,type:"resistor",a:P(3,4),b:P(7,4),value:1000,name:"R1"},{id:3,type:"wire",a:P(7,4),b:P(10,4)},{id:4,type:"wire",a:P(7,4),b:P(7,7)},{id:5,type:"wire",a:P(10,4),b:P(10,7)},{id:6,type:"resistor",a:P(7,7),b:P(7,10),value:1000,name:"R2"},{id:7,type:"resistor",a:P(10,7),b:P(10,10),value:1000,name:"R3"},{id:8,type:"wire",a:P(7,10),b:P(3,10)},{id:9,type:"wire",a:P(10,10),b:P(3,10)},{id:10,type:"ground",a:P(3,10),name:"GND"}];}
+if(type==="twoSources"){parts=[
+{id:1,type:"vsource",a:P(3,4),b:P(3,10),value:10,name:"V1"},{id:2,type:"vsource",a:P(13,4),b:P(13,10),value:15,name:"V2"},{id:3,type:"wire",a:P(3,4),b:P(5,4)},{id:4,type:"resistor",a:P(5,4),b:P(8,4),value:1000,name:"R1"},{id:5,type:"wire",a:P(8,4),b:P(10,4)},{id:6,type:"resistor",a:P(10,4),b:P(13,4),value:1000,name:"R2"},{id:7,type:"wire",a:P(8,4),b:P(8,7)},{id:8,type:"resistor",a:P(8,7),b:P(8,10),value:1000,name:"R3"},{id:9,type:"wire",a:P(3,10),b:P(8,10)},{id:10,type:"wire",a:P(8,10),b:P(13,10)},{id:11,type:"ground",a:P(8,10),name:"GND"}];}
+if(type==="bridge"){parts=[
+{id:1,type:"vsource",a:P(3,3),b:P(3,11),value:12,name:"V1"},{id:2,type:"wire",a:P(3,3),b:P(7,3)},{id:3,type:"wire",a:P(7,3),b:P(11,3)},{id:4,type:"wire",a:P(3,11),b:P(7,11)},{id:5,type:"wire",a:P(7,11),b:P(11,11)},{id:6,type:"resistor",a:P(7,3),b:P(7,6),value:1000,name:"R1"},{id:7,type:"resistor",a:P(7,6),b:P(7,11),value:2000,name:"R2"},{id:8,type:"resistor",a:P(11,3),b:P(11,6),value:2000,name:"R3"},{id:9,type:"resistor",a:P(11,6),b:P(11,11),value:1000,name:"R4"},{id:10,type:"resistor",a:P(7,6),b:P(11,6),value:1000,name:"R5"},{id:11,type:"ground",a:P(3,11),name:"GND"}];}
 if(type==="current"){parts=[{id:1,type:"isource",a:P(3,4),b:P(3,10),value:.002,name:"I1"},{id:2,type:"resistor",a:P(3,4),b:P(8,4),value:1000,name:"R1"},{id:3,type:"wire",a:P(8,4),b:P(8,10)},{id:4,type:"wire",a:P(8,10),b:P(3,10)},{id:5,type:"ground",a:P(3,10),name:"GND"}];}
 nextId=Math.max(...parts.map(p=>p.id))+1;selected=null;solution=null;select(null);draw();renderResults();$("solve").click()}
 $("preset").onchange=e=>{if(e.target.value)preset(e.target.value);e.target.value=""};

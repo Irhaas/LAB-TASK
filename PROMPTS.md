@@ -16,7 +16,9 @@ This file records the prompts and changes used while building the circuit simula
  
 ## Testing notes
 
-- The updated inline JavaScript passed a syntax compilation check.
-- A browser-based interaction test and a manual comparison of every example circuit have not yet been completed. Do those before treating every checklist case as fully verified.
+- The updated inline JavaScript passed syntax compilation and ran in a DOM-stub test harness.
+- The harness checked the 6 mA series circuit, the 8 mA series-parallel circuit (4 mA per parallel branch), the 8.3333 V two-source node, and the 6.8571 V / 5.1429 V bridge midpoint values. These matched the expected values.
+- A constructed two-resistor series circuit gave 6 mA with its switch closed and 0 mA after opening the switch. Browser autosave restored and re-solved a saved example in the harness.
+- A full manual check in a normal desktop/mobile browser is still recommended before treating every checklist item as fully verified.
 - The branch current shown by the simulator is measured from terminal A to terminal B. A negative answer means the actual current flows from B to A.
 - Browser autosave uses local storage in the same browser and site. The JSON export/import remains available for moving a circuit to another browser or computer.

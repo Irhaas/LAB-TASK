@@ -50,4 +50,4 @@ These are expected values from circuit calculations. Check the displayed answers
 
 ## Verification status
 
-The updated JavaScript passed a syntax compilation check. A full browser-based interaction test and manual comparison of every example circuit have not been completed yet. The prompt/change log is in [PROMPTS.md](PROMPTS.md).
+The updated JavaScript passed syntax compilation and was exercised in a DOM-stub test harness. The 6 mA series case, 8 mA series-parallel case (4 mA in each branch), two-source node voltage (8.3333 V), bridge midpoint voltages (6.8571 V and 5.1429 V), and switch test (closed 6 mA / open 0 mA) matched the expected values. The harness also confirmed browser-local autosave restoration. A final hands-on check in a normal desktop/mobile browser is still recommended. The prompt/change log is in [PROMPTS.md](PROMPTS.md).

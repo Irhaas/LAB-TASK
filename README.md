@@ -2,18 +2,19 @@
 
 **Made by:** Irhaas Akmal
 
-This is my electrical circuits project. I made a simple DC circuit simulator where I can draw a circuit and calculate its voltage and current.
+This is my electrical circuits project. It is a browser-based DC circuit editor and simulator for drawing circuits and calculating node voltages, branch currents and power.
 
-## What it can do
+## Features
 
-- Draw wires and add resistors.
-- Add voltage sources, current sources and ground.
-- Change the value and name of a component.
-- Rotate or reverse a component.
-- Open and close a switch.
-- Solve a circuit and see node voltages and branch currents.
-- Save a circuit as a JSON file and open it again.
-- Save the circuit drawing as a PNG image.
+- Draw wires and add resistors, voltage sources, current sources, switches and ground.
+- Change component values and labels; rotate, reverse, delete and undo edits.
+- Open and close switches while the simulation is running. The circuit is re-solved when a switch is toggled.
+- See animated current dots: their direction follows the solved current, and their speed increases with current magnitude.
+- See solved voltage and current labels beside components.
+- View node voltages, branch voltage/current and a branch power table.
+- Use **Check my answer** for a branch current, branch voltage or node voltage.
+- Save a circuit as a JSON file, open a JSON file, and automatically restore the last circuit after reloading the same site in the same browser.
+- Export the circuit drawing as a PNG image.
 
 ## How to open it
 
@@ -22,6 +23,15 @@ Open the live project here:
 https://irhaas.github.io/LAB-TASK/
 
 You can also download the repository and open `index.html` in a browser. It does not need any extra software to run.
+
+## How to use
+
+1. Select a tool and draw wires/components between grid points. Add a ground reference.
+2. Click **Solve** to calculate the circuit.
+3. Select a component to edit its label or value, rotate it, reverse it or delete it.
+4. Select a switch and click it, or use **Toggle switch**, to open/close it. The circuit recalculates immediately.
+5. Use **Check my answer** and enter a target in the prompt: `I:R1` for current in mA, `V:R1` for voltage across a component in V, or `N:2` for a node voltage in V.
+6. Use **Download JSON** / **Open JSON** to keep a portable project file. Browser autosave also restores your latest circuit after a reload.
 
 ## Circuits to check
 
@@ -34,15 +44,10 @@ Use the **Load example…** menu and then press **Solve**.
 | Two sources with a 1 kΩ resistor connected from A to ground | A is about 8.33 V |
 | Bridge circuit | Midpoint voltages are about 6.86 V and 5.14 V |
 
-These are the expected values from the circuit calculations. I still need to check each example in the live simulator and compare the displayed answers.
+For the switch test, place a switch in series with the 12 V, two 1 kΩ circuit: open should give 0 mA and closed should give 6 mA.
 
-## Things to test
+These are expected values from circuit calculations. Check the displayed answers against hand calculations before treating each example as verified.
 
-1. Try solving a circuit without adding ground.
-2. Leave one resistor end unconnected and press Solve.
-3. Try a shorted voltage source.
-4. Open the 12 V series example.
-5. Change one 1 kΩ resistor to 2 kΩ. The current should change from 6 mA to 4 mA.
-6. Try the series-parallel and bridge examples.
+## Verification status
 
-I have written the prompts and changes in [PROMPTS.md](PROMPTS.md).
+The updated JavaScript passed a syntax compilation check. A full browser-based interaction test and manual comparison of every example circuit have not been completed yet. The prompt/change log is in [PROMPTS.md](PROMPTS.md).
